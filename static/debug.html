@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B站直播间弹幕AI机器人 - 调试控制台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        /* 状态指示器 */
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected {
+            background: #4caf50;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        .status-dot.analyzing {
+            background: #ff9800;
+            box-shadow: 0 0 10px #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        .status-dot.error {
+            background: #f44336;
+            box-shadow: 0 0 10px #f44336;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 统计信息 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-item {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* 动作显示 */
+        .action-display {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .action-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .action-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .action-confidence {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+
+        /* 控制按钮 */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 输入框 */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* 日志显示 */
+        .log-container {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #333;
+            color: #d4d4d4;
+        }
+
+        .log-entry.info {
+            color: #4fc1ff;
+        }
+
+        .log-entry.success {
+            color: #4caf50;
+        }
+
+        .log-entry.warning {
+            color: #ff9800;
+        }
+
+        .log-entry.error {
+            color: #f44336;
+        }
+
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+
+        /* 历史记录 */
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: #f5f5f5;
+        }
+
+        .history-action {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .history-time {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .history-confidence {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: #667eea;
+            color: white;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 骨架显示 */
+        .canvas-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        #skeletonCanvas {
+            width: 100%;
+            height: 400px;
+            background: #1a1a2e;
+            border-radius: 10px;
+            border: 2px solid #667eea;
+        }
+
+        .landmark-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #fff;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .landmark-legend {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .legend-item .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* 学习与纠正 */
+        .learning-controls {
+            text-align: center;
+        }
+
+        .current-pose {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .pose-label {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 18px;
+            margin-left: 10px;
+        }
+
+        .correction-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-outline:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .learning-stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🤖 B站直播间弹幕AI机器人 - 调试控制台</h1>
+            <p>实时视频分析调试工具 - 支持屏幕捕获和姿态检测</p>
+        </div>
+
+        <!-- 主要内容 -->
+        <div class="main-grid">
+            <!-- 左侧：控制和状态 -->
+            <div>
+                <!-- 连接状态 -->
+                <div class="card">
+                    <h2>📊 连接状态</h2>
+                    <div class="status-indicator">
+                        <div class="status-dot" id="statusDot"></div>
+                        <span id="statusText">未连接</span>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="fpsValue">0</div>
+                            <div class="stat-label">FPS</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="frameCount">0</div>
+                            <div class="stat-label">帧数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="uptime">0s</div>
+                            <div class="stat-label">运行时间</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="actionCount">0</div>
+                            <div class="stat-label">动作识别</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 控制面板 -->
+                <div class="card">
+                    <h2>🎮 控制面板</h2>
+                    <div class="input-group">
+                        <input type="text" id="windowTitle" placeholder="窗口标题关键词" value="哔哩哔哩">
+                        <button class="btn btn-primary" onclick="findWindow()">查找窗口</button>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-success" id="btnStart" onclick="startCapture()">▶ 开始捕获</button>
+                        <button class="btn btn-danger" id="btnStop" onclick="stopCapture()" disabled>⏹ 停止捕获</button>
+                        <button class="btn btn-primary" onclick="selectRegion()">📐 选择区域</button>
+                    </div>
+                </div>
+
+                <!-- 当前动作 -->
+                <div class="card">
+                    <h2>🎯 当前动作</h2>
+                    <div class="action-display">
+                        <div class="action-icon" id="actionIcon">🎭</div>
+                        <div class="action-name" id="actionName">等待分析...</div>
+                        <div class="action-confidence" id="actionConfidence">置信度: 0%</div>
+                    </div>
+                </div>
+
+                <!-- 骨架显示 -->
+                <div class="card">
+                    <h2>🦴 骨架关键点</h2>
+                    <div class="canvas-container">
+                        <canvas id="skeletonCanvas" width="400" height="400"></canvas>
+                        <div class="landmark-info" id="landmarkInfo">
+                            <p>等待数据...</p>
+                        </div>
+                    </div>
+                    <div class="landmark-legend">
+                        <span class="legend-item"><span class="dot" style="background: #ff0000"></span> 头部</span>
+                        <span class="legend-item"><span class="dot" style="background: #00ff00"></span> 躯干</span>
+                        <span class="legend-item"><span class="dot" style="background: #0000ff"></span> 手臂</span>
+                        <span class="legend-item"><span class="dot" style="background: #ffff00"></span> 腿部</span>
+                    </div>
+                </div>
+
+                <!-- 学习与纠正 -->
+                <div class="card">
+                    <h2>📚 学习与纠正</h2>
+                    <div class="learning-controls">
+                        <div class="current-pose">
+                            <span>当前姿态:</span>
+                            <span id="currentPose" class="pose-label">standing</span>
+                        </div>
+                        <div class="correction-buttons">
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('hands_up')">🙌 举手</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('body_sway')">💃 摇摆</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('bow')">🙇 鞠躬</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('standing')">🧍 站立</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('sitting')">🪑 坐着</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('waving')">👋 挥手</button>
+                            <button class="btn btn-sm btn-outline" onclick="correctPose('playing_instrument')">🎵 演奏</button>
+                        </div>
+                        <div class="learning-stats">
+                            <span>学习样本: <span id="sampleCount">0</span></span>
+                            <span>准确率: <span id="accuracy">0%</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：日志和历史 -->
+            <div>
+                <!-- 分析日志 -->
+                <div class="card">
+                    <h2>📝 分析日志</h2>
+                    <div class="log-container" id="logContainer">
+                        <div class="log-entry info">
+                            <span class="log-time">[系统]</span>
+                            等待连接...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 动作历史 -->
+                <div class="card">
+                    <h2>📜 动作历史</h2>
+                    <div class="history-list" id="historyList">
+                        <div class="history-item">
+                            <span class="history-action">暂无数据</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let ws = null;
+        let isConnected = false;
+        let isCapturing = false;
+        let actionHistory = [];
+        let actionCount = 0;
+
+        // 动作图标映射
+        const actionIcons = {
+            'unknown': '❓',
+            'hands_up': '🙌',
+            'body_sway': '💃',
+            'bow': '🙇',
+            'standing': '🧍',
+            'sitting': '🪑',
+            'waving': '👋',
+            'playing_instrument': '🎵'
+        };
+
+        // 动作名称映射
+        const actionNames = {
+            'unknown': '未知',
+            'hands_up': '双手举起',
+            'body_sway': '身体摇摆',
+            'bow': '鞠躬',
+            'standing': '站立',
+            'sitting': '坐着',
+            'waving': '挥手',
+            'playing_instrument': '乐器演奏'
+        };
+
+        // 初始化WebSocket连接
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                isConnected = true;
+                updateStatus('connected', '已连接');
+                addLog('success', 'WebSocket连接成功');
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                } catch (e) {
+                    console.error('解析消息失败:', e);
+                }
+            };
+
+            ws.onclose = function() {
+                isConnected = false;
+                updateStatus('disconnected', '连接断开');
+                addLog('warning', 'WebSocket连接断开，正在重连...');
+
+                // 自动重连
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = function(error) {
+                addLog('error', 'WebSocket错误: ' + error);
+            };
+        }
+
+        // 处理服务器消息
+        function handleMessage(data) {
+            if (data.type === 'status') {
+                updateStatusData(data.data);
+            } else if (data.type === 'frame') {
+                // 更新视频帧（如果需要显示）
+            } else if (data.type === 'result') {
+                updateAnalysisResult(data.data);
+            }
+        }
+
+        // 更新状态显示
+        function updateStatus(status, text) {
+            const dot = document.getElementById('statusDot');
+            const textEl = document.getElementById('statusText');
+
+            dot.className = 'status-dot ' + status;
+            textEl.textContent = text;
+        }
+
+        // 更新状态数据
+        function updateStatusData(status) {
+            document.getElementById('fpsValue').textContent = status.fps || 0;
+            document.getElementById('frameCount').textContent = status.frame_count || 0;
+            document.getElementById('uptime').textContent = formatTime(status.uptime || 0);
+
+            isCapturing = status.running;
+            updateButtons();
+        }
+
+        // 更新分析结果
+        function updateAnalysisResult(result) {
+            // 更新当前动作
+            const action = result.pose_action;
+            const confidence = result.pose_confidence;
+
+            document.getElementById('actionIcon').textContent = actionIcons[action] || '❓';
+            document.getElementById('actionName').textContent = actionNames[action] || action;
+            document.getElementById('actionConfidence').textContent = `置信度: ${(confidence * 100).toFixed(1)}%`;
+
+            // 更新当前姿态标签
+            document.getElementById('currentPose').textContent = actionNames[action] || action;
+
+            // 更新统计
+            if (action !== 'unknown') {
+                actionCount++;
+                document.getElementById('actionCount').textContent = actionCount;
+            }
+
+            // 更新骨架显示
+            if (result.landmarks) {
+                drawSkeleton(result.landmarks);
+                updateLandmarkInfo(result.landmarks);
+            }
+
+            // 添加到历史
+            addToHistory(result);
+
+            // 添加日志
+            if (action !== 'unknown') {
+                addLog('info', `检测到动作: ${actionNames[action]} (${(confidence * 100).toFixed(1)}%)`);
+            }
+        }
+
+        // ==================== 骨架绘制 ====================
+
+        // MediaPipe Pose 关键点连接定义
+        const POSE_CONNECTIONS = [
+            // 头部
+            [0, 1], [1, 2], [2, 3], [3, 7],
+            [0, 4], [4, 5], [5, 6], [6, 8],
+            // 躯干
+            [9, 10],
+            [11, 12], [11, 13], [13, 15],
+            [12, 14], [14, 16],
+            [11, 23], [12, 24], [23, 24],
+            // 左臂
+            [11, 13], [13, 15], [15, 17], [15, 19], [15, 21],
+            // 右臂
+            [12, 14], [14, 16], [16, 18], [16, 20], [16, 22],
+            // 左腿
+            [23, 25], [25, 27], [27, 29], [27, 31],
+            // 右腿
+            [24, 26], [26, 28], [28, 30], [28, 32],
+        ];
+
+        // 关键点颜色映射（按身体部位）
+        const LANDMARK_COLORS = {
+            // 头部 (0-10)
+            head: '#ff0000',
+            // 躯干 (11-24)
+            torso: '#00ff00',
+            // 手臂 (15-22)
+            arm: '#0000ff',
+            // 腿部 (25-32)
+            leg: '#ffff00',
+        };
+
+        // 获取关键点颜色
+        function getLandmarkColor(index) {
+            if (index <= 10) return LANDMARK_COLORS.head;
+            if (index <= 24) return LANDMARK_COLORS.torso;
+            if (index <= 22) return LANDMARK_COLORS.arm;
+            return LANDMARK_COLORS.leg;
+        }
+
+        // 绘制骨架
+        function drawSkeleton(landmarks) {
+            const canvas = document.getElementById('skeletonCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制背景网格
+            drawGrid(ctx, canvas.width, canvas.height);
+
+            if (!landmarks || Object.keys(landmarks).length === 0) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('等待关键点数据...', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+
+            // 绘制连接线
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+
+            for (const [startIdx, endIdx] of POSE_CONNECTIONS) {
+                const start = landmarks[startIdx];
+                const end = landmarks[endIdx];
+
+                if (start && end && start.visibility > 0.5 && end.visibility > 0.5) {
+                    ctx.beginPath();
+                    ctx.moveTo(start.x * canvas.width, start.y * canvas.height);
+                    ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
+                    ctx.stroke();
+                }
+            }
+
+            // 绘制关键点
+            for (const [idx, landmark] of Object.entries(landmarks)) {
+                if (landmark.visibility > 0.5) {
+                    const x = landmark.x * canvas.width;
+                    const y = landmark.y * canvas.height;
+                    const color = getLandmarkColor(parseInt(idx));
+
+                    // 绘制圆点
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+
+                    // 绘制边框
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // 绘制索引号
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(idx, x, y - 10);
+                }
+            }
+        }
+
+        // 绘制背景网格
+        function drawGrid(ctx, width, height) {
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 0.5;
+
+            // 垂直线
+            for (let x = 0; x <= width; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+
+            // 水平线
+            for (let y = 0; y <= height; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+        }
+
+        // 更新关键点信息
+        function updateLandmarkInfo(landmarks) {
+            const infoDiv = document.getElementById('landmarkInfo');
+
+            if (!landmarks || Object.keys(landmarks).length === 0) {
+                infoDiv.innerHTML = '<p>等待数据...</p>';
+                return;
+            }
+
+            // 计算可见关键点数量
+            const visibleCount = Object.values(landmarks).filter(l => l.visibility > 0.5).length;
+
+            // 计算平均可见度
+            const avgVisibility = Object.values(landmarks)
+                .filter(l => l.visibility > 0.5)
+                .reduce((sum, l) => sum + l.visibility, 0) / visibleCount;
+
+            infoDiv.innerHTML = `
+                <p>可见关键点: ${visibleCount}/33</p>
+                <p>平均可见度: ${(avgVisibility * 100).toFixed(1)}%</p>
+                <p>关键点0 (鼻子): ${landmarks[0] ? `(${landmarks[0].x.toFixed(2)}, ${landmarks[0].y.toFixed(2)})` : 'N/A'}</p>
+            `;
+        }
+
+        // ==================== 学习与纠正 ====================
+
+        // 学习数据存储
+        let learningData = {
+            samples: [],
+            corrections: {},
+            accuracy: 0,
+        };
+
+        // 纠正姿态
+        function correctPose(correctAction) {
+            const currentAction = document.getElementById('currentPose').textContent;
+
+            // 获取当前关键点数据
+            const canvas = document.getElementById('skeletonCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // 发送纠正数据到服务器
+            fetch('/api/correct_pose', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    predicted_action: currentAction,
+                    correct_action: correctAction,
+                    timestamp: Date.now(),
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLog('success', `姿态已纠正: ${currentAction} → ${correctAction}`);
+
+                    // 更新学习统计
+                    learningData.samples.push({
+                        predicted: currentAction,
+                        correct: correctAction,
+                        timestamp: Date.now(),
+                    });
+
+                    updateLearningStats();
+                } else {
+                    addLog('error', data.error);
+                }
+            })
+            .catch(error => {
+                addLog('error', '纠正失败: ' + error);
+            });
+        }
+
+        // 更新学习统计
+        function updateLearningStats() {
+            const sampleCount = learningData.samples.length;
+            document.getElementById('sampleCount').textContent = sampleCount;
+
+            if (sampleCount > 0) {
+                // 计算准确率（最近100个样本）
+                const recentSamples = learningData.samples.slice(-100);
+                const correctCount = recentSamples.filter(s => s.predicted === s.correct).length;
+                const accuracy = (correctCount / recentSamples.length * 100).toFixed(1);
+                document.getElementById('accuracy').textContent = `${accuracy}%`;
+            }
+        }
+
+        // 添加到历史记录
+        function addToHistory(result) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+
+            actionHistory.unshift({
+                action: result.pose_action,
+                confidence: result.pose_confidence,
+                time: timeStr
+            });
+
+            // 限制历史数量
+            if (actionHistory.length > 50) {
+                actionHistory.pop();
+            }
+
+            // 更新显示
+            updateHistoryDisplay();
+        }
+
+        // 更新历史显示
+        function updateHistoryDisplay() {
+            const container = document.getElementById('historyList');
+
+            if (actionHistory.length === 0) {
+                container.innerHTML = '<div class="history-item"><span class="history-action">暂无数据</span></div>';
+                return;
+            }
+
+            container.innerHTML = actionHistory.map(item => `
+                <div class="history-item">
+                    <span class="history-action">${actionIcons[item.action]} ${actionNames[item.action]}</span>
+                    <span class="history-confidence">${(item.confidence * 100).toFixed(1)}%</span>
+                    <span class="history-time">${item.time}</span>
+                </div>
+            `).join('');
+        }
+
+        // 添加日志
+        function addLog(type, message) {
+            const container = document.getElementById('logContainer');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `<span class="log-time">[${timeStr}]</span> ${message}`;
+
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+
+            // 限制日志数量
+            while (container.children.length > 100) {
+                container.removeChild(container.firstChild);
+            }
+        }
+
+        // 格式化时间
+        function formatTime(seconds) {
+            if (seconds < 60) return `${Math.floor(seconds)}s`;
+            if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+            return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+        }
+
+        // 更新按钮状态
+        function updateButtons() {
+            document.getElementById('btnStart').disabled = isCapturing;
+            document.getElementById('btnStop').disabled = !isCapturing;
+        }
+
+        // 查找窗口
+        function findWindow() {
+            const windowTitle = document.getElementById('windowTitle').value;
+
+            fetch('/api/select_window', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ window_title: windowTitle })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLog('success', `找到窗口: ${data.window.title}`);
+                    addLog('info', `区域: ${data.region.width}x${data.region.height}`);
+                } else {
+                    addLog('error', data.error);
+                }
+            })
+            .catch(error => {
+                addLog('error', '请求失败: ' + error);
+            });
+        }
+
+        // 开始捕获
+        function startCapture() {
+            const windowTitle = document.getElementById('windowTitle').value;
+
+            fetch('/api/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mode: 'auto',
+                    window_title: windowTitle
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLog('success', '开始捕获');
+                    isCapturing = true;
+                    updateButtons();
+                } else {
+                    addLog('error', data.error);
+                }
+            })
+            .catch(error => {
+                addLog('error', '请求失败: ' + error);
+            });
+        }
+
+        // 停止捕获
+        function stopCapture() {
+            fetch('/api/stop', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLog('warning', '停止捕获');
+                    isCapturing = false;
+                    updateButtons();
+                } else {
+                    addLog('error', data.error);
+                }
+            })
+            .catch(error => {
+                addLog('error', '请求失败: ' + error);
+            });
+        }
+
+        // 选择区域
+        function selectRegion() {
+            addLog('info', '请在终端中选择区域...');
+            // 注意：这个功能需要在终端中交互，Web界面无法直接调用
+            addLog('warning', '区域选择功能需要在终端中使用');
+        }
+
+        // 定期获取状态
+        function pollStatus() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'get_status' }));
+            }
+            setTimeout(pollStatus, 1000);
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            connectWebSocket();
+            pollStatus();
+            addLog('info', '调试控制台已启动');
+        });
+    </script>
+</body>
+</html>

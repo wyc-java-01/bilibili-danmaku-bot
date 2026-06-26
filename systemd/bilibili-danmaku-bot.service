@@ -1,0 +1,37 @@
+[Unit]
+Description=B站直播间弹幕AI机器人
+Documentation=https://github.com/yourusername/bilibili-danmaku-bot
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bot
+Group=bot
+WorkingDirectory=/opt/bilibili-danmaku-bot
+ExecStart=/opt/bilibili-danmaku-bot/venv/bin/python /opt/bilibili-danmaku-bot/main.py
+ExecStop=/bin/kill -TERM $MAINPID
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=30
+
+# 日志配置
+StandardOutput=append:/var/log/bilibili-danmaku-bot/bot.log
+StandardError=append:/var/log/bilibili-danmaku-bot/error.log
+
+# 环境变量
+Environment=PYTHONUNBUFFERED=1
+
+# 资源限制
+MemoryMax=512M
+CPUQuota=80%
+
+# 安全限制
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/bilibili-danmaku-bot /var/log/bilibili-danmaku-bot
+
+[Install]
+WantedBy=multi-user.target

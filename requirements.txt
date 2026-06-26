@@ -1,0 +1,31 @@
+# B站直播间弹幕AI机器人
+
+## 依赖
+
+# 核心依赖（必需）
+numpy>=1.24.0
+requests>=2.28.0
+
+# B站API（弹幕连接/发送）
+bilibili-api-python>=16.0.0
+
+# 屏幕捕获（视频分析必需）
+mss>=9.0.0
+pywin32>=306
+psutil>=5.9.0
+
+# 图像处理（视频分析必需）
+opencv-python>=4.8.0
+
+# Web服务器（调试服务器必需）
+aiohttp>=3.9.0
+
+# 音频分析 - AI模式（可选，按需安装）
+# tensorflow>=2.12.0
+# tensorflow-hub>=0.13.0
+
+# 视频姿态分析（可选）
+# mediapipe>=0.10.0
+
+# ACRCloud 歌曲识别（可选）
+# 需要注册 https://www.acrcloud.com/
